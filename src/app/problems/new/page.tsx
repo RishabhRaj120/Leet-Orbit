@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { ProblemForm } from "@/components/problems/problem-form";
 
 export default function AddProblemPage() {
   return (
@@ -7,8 +8,8 @@ export default function AddProblemPage() {
         <h1 className="text-3xl font-bold tracking-tight">Add Problem</h1>
       </div>
       <Card>
-        <CardContent className="flex flex-col items-center justify-center h-64 text-muted-foreground pt-6">
-          <p>Problem form coming in Phase D.</p>
+        <CardContent className="pt-6">
+          <ProblemForm />
         </CardContent>
       </Card>
     </div>
