@@ -1,13 +1,69 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum ProblemStatus {
+  ACTIVE
+  MASTERED
+  ARCHIVED
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum Platform {
+  LEETCODE
+  HACKERRANK
+  CODEFORCES
+  OTHER
+}
+
+enum ReviewResult {
+  FORGOT
+  HARD
+  EASY
+  MASTERED
+}
+
+model Problem {
+  id             String         @id @default(uuid())
+  name           String
+  platform       Platform
+  url            String
+  difficulty     Difficulty
+  topics         String[]
+  notes          String
+  keyObservation String
+  pattern        String
+  
+  currentStage   Int            @default(0)
+  reviewCount    Int            @default(0)
+  lastReviewedAt DateTime?
+  nextReviewDate DateTime
+  status         ProblemStatus  @default(ACTIVE)
+  
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  reviews        ReviewHistory[]
+
+  @@unique([platform, name])
+}
+
+model ReviewHistory {
+  id          String       @id @default(uuid())
+  problemId   String
+  problem     Problem      @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  
+  reviewDate  DateTime     @default(now())
+  result      ReviewResult
+  oldStage    Int
+  newStage    Int
 }
