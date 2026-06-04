@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState, useRef } from "react";
 import { createProblem } from "@/actions/problem-actions";
+import { fetchLeetCodeMetadata, type LeetCodeMetadata } from "@/actions/leetcode-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +28,31 @@ function SubmitButton() {
 
 export function ProblemForm() {
   const [state, formAction] = useActionState(createProblem, null);
+  const [metadata, setMetadata] = useState<LeetCodeMetadata | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+
+    const match = val.match(/leetcode\.com\/problems\/([^/]+)/);
+    if (match && match[1]) {
+      const slug = match[1];
+      timeoutRef.current = setTimeout(async () => {
+        setLoading(true);
+        setFetchError(null);
+        const res = await fetchLeetCodeMetadata(slug);
+        if (res.success) {
+          setMetadata(res.data);
+        } else {
+          setFetchError(res.message);
+        }
+        setLoading(false);
+      }, 500);
+    }
+  };
 
   return (
     <form action={formAction} className="space-y-6 max-w-2xl">
@@ -35,19 +61,38 @@ export function ProblemForm() {
           {state.message}
         </div>
       )}
+      {fetchError && (
+        <div className="p-3 bg-red-100 text-red-700 rounded-md text-sm">
+          {fetchError}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="name">Problem Name *</Label>
-          <Input id="name" name="name" required />
+          <Input 
+            key={metadata?.name ?? "name"} 
+            id="name" 
+            name="name" 
+            defaultValue={metadata?.name} 
+            required 
+          />
           {state?.errors?.name && (
             <p className="text-sm text-red-500">{state.errors.name[0]}</p>
           )}
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="url">URL *</Label>
-          <Input id="url" name="url" type="url" required />
+          <Label htmlFor="url">
+            URL * {loading && <span className="text-muted-foreground text-xs font-normal ml-2">(Fetching metadata...)</span>}
+          </Label>
+          <Input 
+            id="url" 
+            name="url" 
+            type="url" 
+            required 
+            onChange={handleUrlChange}
+          />
           {state?.errors?.url && (
             <p className="text-sm text-red-500">{state.errors.url[0]}</p>
           )}
@@ -57,7 +102,12 @@ export function ProblemForm() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="platform">Platform *</Label>
-          <Select name="platform" required>
+          <Select 
+            key={metadata?.platform ?? "platform"} 
+            name="platform" 
+            defaultValue={metadata?.platform} 
+            required
+          >
             <SelectTrigger>
               <SelectValue placeholder="Select platform" />
             </SelectTrigger>
@@ -76,7 +126,12 @@ export function ProblemForm() {
 
         <div className="space-y-2">
           <Label htmlFor="difficulty">Difficulty *</Label>
-          <Select name="difficulty" required>
+          <Select 
+            key={metadata?.difficulty ?? "difficulty"} 
+            name="difficulty" 
+            defaultValue={metadata?.difficulty} 
+            required
+          >
             <SelectTrigger>
               <SelectValue placeholder="Select difficulty" />
             </SelectTrigger>
@@ -96,7 +151,13 @@ export function ProblemForm() {
 
       <div className="space-y-2">
         <Label htmlFor="topics">Topics (comma separated)</Label>
-        <Input id="topics" name="topics" placeholder="e.g. Array, Hash Table" />
+        <Input 
+          key={metadata?.topics ?? "topics"} 
+          id="topics" 
+          name="topics" 
+          defaultValue={metadata?.topics}
+          placeholder="e.g. Array, Hash Table" 
+        />
         {state?.errors?.topics && (
           <p className="text-sm text-red-500">{state.errors.topics[0]}</p>
         )}
