@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { ExternalLink } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -39,31 +40,36 @@ export default async function ProblemDetailPage({
 
   return (
     <div className="flex flex-col gap-8 max-w-4xl">
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold tracking-tight">{problem.name}</h1>
-          <Badge variant="outline">{problem.platform}</Badge>
-          <Badge
-            variant={
-              problem.difficulty === "EASY"
-                ? "secondary"
-                : problem.difficulty === "MEDIUM"
-                ? "default"
-                : "destructive"
-            }
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-bold tracking-tight">{problem.name}</h1>
+            <Badge variant="outline">{problem.platform}</Badge>
+            <Badge
+              variant={
+                problem.difficulty === "EASY"
+                  ? "secondary"
+                  : problem.difficulty === "MEDIUM"
+                  ? "default"
+                  : "destructive"
+              }
+            >
+              {problem.difficulty}
+            </Badge>
+          </div>
+          <a
+            href={problem.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center text-sm text-blue-600 hover:underline w-fit"
           >
-            {problem.difficulty}
-          </Badge>
+            View on {problem.platform}
+            <ExternalLink className="w-3 h-3 ml-1" />
+          </a>
         </div>
-        <a
-          href={problem.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center text-sm text-blue-600 hover:underline w-fit"
-        >
-          View on {problem.platform}
-          <ExternalLink className="w-3 h-3 ml-1" />
-        </a>
+        <Link href={`/problems/${problem.id}/edit`}>
+          <Button variant="outline">Edit Problem</Button>
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
