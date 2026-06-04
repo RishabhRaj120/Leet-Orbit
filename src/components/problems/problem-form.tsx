@@ -31,27 +31,34 @@ export function ProblemForm() {
   const [metadata, setMetadata] = useState<LeetCodeMetadata | null>(null);
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [urlStatus, setUrlStatus] = useState<"IDLE" | "NON_LEETCODE" | "SUCCESS">("IDLE");
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
 
-    const match = val.match(/leetcode\.com\/problems\/([^/]+)/);
-    if (match && match[1]) {
-      const slug = match[1];
-      timeoutRef.current = setTimeout(async () => {
+    setFetchError(null);
+    setUrlStatus("IDLE");
+
+    if (!val.trim()) return;
+
+    timeoutRef.current = setTimeout(async () => {
+      const match = val.match(/leetcode\.com\/problems\/([^/]+)/);
+      if (match && match[1]) {
         setLoading(true);
-        setFetchError(null);
-        const res = await fetchLeetCodeMetadata(slug);
+        const res = await fetchLeetCodeMetadata(match[1]);
         if (res.success) {
           setMetadata(res.data);
+          setUrlStatus("SUCCESS");
         } else {
           setFetchError(res.message);
         }
         setLoading(false);
-      }, 500);
-    }
+      } else if (val.length > 5) {
+        setUrlStatus("NON_LEETCODE");
+      }
+    }, 500);
   };
 
   return (
@@ -67,36 +74,43 @@ export function ProblemForm() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="name">Problem Name *</Label>
-          <Input 
-            key={metadata?.name ?? "name"} 
-            id="name" 
-            name="name" 
-            defaultValue={metadata?.name} 
-            required 
-          />
-          {state?.errors?.name && (
-            <p className="text-sm text-red-500">{state.errors.name[0]}</p>
+      <div className="space-y-2">
+        <Label htmlFor="url">URL *</Label>
+        <Input 
+          id="url" 
+          name="url" 
+          type="url" 
+          required 
+          onChange={handleUrlChange}
+        />
+        <div className="text-sm">
+          {loading ? (
+            <span className="text-muted-foreground font-medium">Fetching problem details from LeetCode...</span>
+          ) : urlStatus === "SUCCESS" ? (
+            <span className="text-green-600 dark:text-green-500">✓ Metadata loaded successfully</span>
+          ) : urlStatus === "NON_LEETCODE" ? (
+            <span className="text-muted-foreground">Autofill currently supports LeetCode problem URLs only.</span>
+          ) : (
+            <span className="text-muted-foreground">Paste a LeetCode problem URL to automatically fill Name, Platform, Difficulty, and Topics.</span>
           )}
         </div>
+        {state?.errors?.url && (
+          <p className="text-sm text-red-500">{state.errors.url[0]}</p>
+        )}
+      </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="url">
-            URL * {loading && <span className="text-muted-foreground text-xs font-normal ml-2">(Fetching metadata...)</span>}
-          </Label>
-          <Input 
-            id="url" 
-            name="url" 
-            type="url" 
-            required 
-            onChange={handleUrlChange}
-          />
-          {state?.errors?.url && (
-            <p className="text-sm text-red-500">{state.errors.url[0]}</p>
-          )}
-        </div>
+      <div className="space-y-2">
+        <Label htmlFor="name">Problem Name *</Label>
+        <Input 
+          key={metadata?.name ?? "name"} 
+          id="name" 
+          name="name" 
+          defaultValue={metadata?.name} 
+          required 
+        />
+        {state?.errors?.name && (
+          <p className="text-sm text-red-500">{state.errors.name[0]}</p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
