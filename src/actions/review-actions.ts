@@ -45,6 +45,7 @@ export async function reviewProblem(problemId: string, result: ReviewResult) {
     revalidatePath("/reviews");
     revalidatePath("/dashboard");
     revalidatePath("/problems");
+    revalidatePath(`/problems/${problemId}`);
 
     return { success: true };
   } catch (error) {
