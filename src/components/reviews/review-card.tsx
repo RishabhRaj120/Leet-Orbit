@@ -72,10 +72,7 @@ export function ReviewCard({ problem }: { problem: Problem }) {
         )}
       </CardContent>
       <CardFooter className="bg-muted/20 border-t pt-4">
-        <div className="w-full">
-          <h4 className="text-sm font-semibold mb-3">How did you do?</h4>
-          <ReviewActions problemId={problem.id} />
-        </div>
+        <ReviewActions problemId={problem.id} />
       </CardFooter>
     </Card>
   );
