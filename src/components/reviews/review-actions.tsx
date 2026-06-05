@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
 import { ReviewResult } from "@prisma/client";
 import { reviewProblem } from "@/actions/review-actions";
 import {
@@ -19,6 +18,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { HelpCircle } from "lucide-react";
 
 const OUTCOME_COLORS: Record<ReviewResult, string> = {
@@ -29,10 +34,10 @@ const OUTCOME_COLORS: Record<ReviewResult, string> = {
 };
 
 const OUTCOME_BG_COLORS: Record<ReviewResult, string> = {
-  FORGOT: "bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 border-red-200 dark:border-red-900",
-  HARD: "bg-amber-50 dark:bg-amber-950/30 hover:bg-amber-100 dark:hover:bg-amber-900/40 border-amber-200 dark:border-amber-900",
-  EASY: "bg-blue-50 dark:bg-blue-950/30 hover:bg-blue-100 dark:hover:bg-blue-900/40 border-blue-200 dark:border-blue-900",
-  MASTERED: "bg-green-50 dark:bg-green-950/30 hover:bg-green-100 dark:hover:bg-green-900/40 border-green-200 dark:border-green-900",
+  FORGOT: "bg-red-100 dark:bg-red-900/40 hover:bg-red-200 dark:hover:bg-red-800/50 border-red-300 dark:border-red-800",
+  HARD: "bg-amber-100 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-800/50 border-amber-300 dark:border-amber-800",
+  EASY: "bg-blue-100 dark:bg-blue-900/40 hover:bg-blue-200 dark:hover:bg-blue-800/50 border-blue-300 dark:border-blue-800",
+  MASTERED: "bg-green-100 dark:bg-green-900/40 hover:bg-green-200 dark:hover:bg-green-800/50 border-green-300 dark:border-green-800",
 };
 
 const OUTCOME_LABELS: Record<ReviewResult, string> = {
@@ -47,6 +52,13 @@ const OUTCOME_DESCRIPTIONS: Record<ReviewResult, string> = {
   HARD: "Solved it eventually. Struggled significantly.",
   EASY: "Solved comfortably.",
   MASTERED: "Instant recall. No hesitation.",
+};
+
+const OUTCOME_HOVER_TEXT: Record<ReviewResult, string> = {
+  FORGOT: "Couldn't solve",
+  HARD: "Solved with struggle",
+  EASY: "Solved comfortably",
+  MASTERED: "Instant solve",
 };
 
 export function ReviewActions({ problemId }: { problemId: string }) {
@@ -102,19 +114,24 @@ export function ReviewActions({ problemId }: { problemId: string }) {
 
       {error && <p className="text-sm text-red-500">{error}</p>}
       
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {(Object.keys(OUTCOME_LABELS) as ReviewResult[]).map((res) => (
-          <Button
-            key={res}
-            variant="outline"
-            className={`w-full justify-center font-medium border ${OUTCOME_BG_COLORS[res]} ${OUTCOME_COLORS[res]}`}
-            disabled={isPending}
-            onClick={() => setSelectedOutcome(res)}
-          >
-            {OUTCOME_LABELS[res]}
-          </Button>
-        ))}
-      </div>
+      <TooltipProvider delay={300}>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {(Object.keys(OUTCOME_LABELS) as ReviewResult[]).map((res) => (
+            <Tooltip key={res}>
+              <TooltipTrigger
+                className={`inline-flex h-9 px-4 py-2 items-center justify-center whitespace-nowrap rounded-md text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 w-full font-medium border ${OUTCOME_BG_COLORS[res]} ${OUTCOME_COLORS[res]}`}
+                disabled={isPending}
+                onClick={() => setSelectedOutcome(res)}
+              >
+                {OUTCOME_LABELS[res]}
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{OUTCOME_HOVER_TEXT[res]}</p>
+              </TooltipContent>
+            </Tooltip>
+          ))}
+        </div>
+      </TooltipProvider>
 
       <AlertDialog open={!!selectedOutcome} onOpenChange={(open) => !open && setSelectedOutcome(null)}>
         <AlertDialogContent>
