@@ -6,6 +6,38 @@ datasource db {
   provider = "postgresql"
 }
 
+model Problem {
+  id             String          @id @default(uuid())
+  name           String
+  platform       Platform
+  url            String
+  difficulty     Difficulty
+  topics         String[]
+  notes          String
+  keyObservation String
+  pattern        String
+  currentStage   Int             @default(0)
+  reviewCount    Int             @default(0)
+  lastReviewedAt DateTime?
+  nextReviewDate DateTime
+  status         ProblemStatus   @default(ACTIVE)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  reviews        ReviewHistory[]
+
+  @@unique([platform, name])
+}
+
+model ReviewHistory {
+  id         String       @id @default(uuid())
+  problemId  String
+  reviewDate DateTime     @default(now())
+  result     ReviewResult
+  oldStage   Int
+  newStage   Int
+  problem    Problem      @relation(fields: [problemId], references: [id], onDelete: Cascade)
+}
+
 enum ProblemStatus {
   ACTIVE
   MASTERED
@@ -30,40 +62,4 @@ enum ReviewResult {
   HARD
   EASY
   MASTERED
-}
-
-model Problem {
-  id             String         @id @default(uuid())
-  name           String
-  platform       Platform
-  url            String
-  difficulty     Difficulty
-  topics         String[]
-  notes          String
-  keyObservation String
-  pattern        String
-  
-  currentStage   Int            @default(0)
-  reviewCount    Int            @default(0)
-  lastReviewedAt DateTime?
-  nextReviewDate DateTime
-  status         ProblemStatus  @default(ACTIVE)
-  
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-
-  reviews        ReviewHistory[]
-
-  @@unique([platform, name])
-}
-
-model ReviewHistory {
-  id          String       @id @default(uuid())
-  problemId   String
-  problem     Problem      @relation(fields: [problemId], references: [id], onDelete: Cascade)
-  
-  reviewDate  DateTime     @default(now())
-  result      ReviewResult
-  oldStage    Int
-  newStage    Int
 }
