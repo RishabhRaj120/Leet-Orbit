@@ -2,10 +2,10 @@ import { prisma } from "@/lib/prisma";
 import { ReviewResult } from "@prisma/client";
 
 export interface CommandCenterMetrics {
-  totalProblems: number;
   totalReviews: number;
-  dueToday: number;
   dueTomorrow: number;
+  recallAccuracy: string;
+  reviewsPerProblem: string;
 }
 
 export async function getCommandCenterMetrics(): Promise<CommandCenterMetrics> {
@@ -26,19 +26,18 @@ export async function getCommandCenterMetrics(): Promise<CommandCenterMetrics> {
     23, 59, 59, 999
   );
 
-  const [totalProblems, totalReviews, dueToday, dueTomorrow] = await Promise.all([
+  const [totalProblems, totalReviews, successfulReviews, dueTomorrow] = await Promise.all([
     // Total Problems
     prisma.problem.count(),
 
     // Total Reviews
     prisma.reviewHistory.count(),
 
-    // Due Today (Matching review engine EXACTLY)
-    prisma.problem.count({
+    // Successful Reviews (EASY + MASTERED)
+    prisma.reviewHistory.count({
       where: {
-        status: "ACTIVE",
-        nextReviewDate: {
-          lte: now,
+        result: {
+          in: ["EASY", "MASTERED"],
         },
       },
     }),
@@ -55,11 +54,19 @@ export async function getCommandCenterMetrics(): Promise<CommandCenterMetrics> {
     }),
   ]);
 
+  const recallAccuracy = totalReviews > 0 
+    ? Math.round((successfulReviews / totalReviews) * 100) + "%" 
+    : "N/A";
+
+  const reviewsPerProblem = totalProblems > 0 
+    ? (totalReviews / totalProblems).toFixed(1) 
+    : "0.0";
+
   return {
-    totalProblems,
     totalReviews,
-    dueToday,
     dueTomorrow,
+    recallAccuracy,
+    reviewsPerProblem,
   };
 }
 
@@ -158,4 +165,65 @@ export async function getStageBreakdownMetrics(): Promise<StageBreakdownMetrics[
   }
 
   return result;
+}
+
+export interface LearningIntelligenceMetrics {
+  totalProblems: number;
+  masteryCount: number;
+  stagnantCount: number;
+  weakestTopics: string[];
+}
+
+export async function getLearningIntelligenceMetrics(): Promise<LearningIntelligenceMetrics> {
+  const [totalProblems, masteryCount, stagnantCount, activeProblems] = await Promise.all([
+    // Total Problems
+    prisma.problem.count(),
+
+    // Mastery Progress
+    prisma.problem.count({
+      where: {
+        status: "MASTERED",
+      },
+    }),
+
+    // Attention Required (Stagnant: stage <= 1 AND reviewCount >= 4)
+    prisma.problem.count({
+      where: {
+        status: "ACTIVE",
+        currentStage: { lte: 1 },
+        reviewCount: { gte: 4 },
+      },
+    }),
+
+    // Active problems for topic weakness calculation
+    prisma.problem.findMany({
+      where: { status: "ACTIVE" },
+      select: { topics: true, currentStage: true },
+    }),
+  ]);
+
+  // Weakest Topics logic
+  // Weight topics by inverse stage: Stage 0 gets 2 points, Stage 1 gets 1 point
+  const topicScores = new Map<string, number>();
+  
+  for (const p of activeProblems) {
+    const weight = p.currentStage === 0 ? 2 : p.currentStage === 1 ? 1 : 0;
+    if (weight > 0 && p.topics) {
+      for (const t of p.topics) {
+        topicScores.set(t, (topicScores.get(t) || 0) + weight);
+      }
+    }
+  }
+
+  const weakestTopics = Array.from(topicScores.entries())
+    .sort((a, b) => b[1] - a[1]) // Sort descending by score
+    .map(entry => entry[0])
+    .slice(0, 3); // Top 3
+
+  return {
+    totalProblems,
+    masteryCount,
+    stagnantCount,
+    weakestTopics,
+  };
 }

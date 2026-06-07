@@ -1,6 +1,7 @@
 import { ReviewAccuracyMetrics } from "@/lib/dashboard-queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ReviewResult } from "@prisma/client";
+import { Fragment } from "react";
 
 const OUTCOME_LABELS: Record<ReviewResult, string> = {
   FORGOT: "Forgot",
@@ -48,23 +49,23 @@ export function ReviewAccuracyBar({ metrics }: { metrics: ReviewAccuracyMetrics 
                 })}
               </div>
 
-              {/* Compact Legend List */}
-              <div className="flex flex-col space-y-2.5 pt-2 max-w-sm">
+              {/* Compact Legend List (CSS Grid) */}
+              <div className="grid grid-cols-[1fr_auto_auto] gap-x-6 gap-y-3 pt-2 max-w-sm items-center">
                 {ORDER.map((res) => {
                   const { count, percentage } = distribution[res];
                   return (
-                    <div key={res} className="flex items-center text-sm">
-                      <div className="flex items-center gap-3 flex-1">
-                        <div className={`w-2.5 h-2.5 rounded-full ${OUTCOME_COLORS[res]}`} />
-                        <span className="font-medium">{OUTCOME_LABELS[res]}</span>
+                    <Fragment key={res}>
+                      <div className="flex items-center gap-3">
+                        <div className={`w-3 h-3 rounded-full ${OUTCOME_COLORS[res]}`} />
+                        <span className="text-base font-medium">{OUTCOME_LABELS[res]}</span>
                       </div>
-                      <div className="font-semibold w-16 text-right">
+                      <div className="text-base font-bold tabular-nums text-right">
                         {percentage}%
                       </div>
-                      <div className="text-muted-foreground w-24 text-right">
+                      <div className="text-sm text-muted-foreground tabular-nums text-right min-w-[70px]">
                         {count} {count === 1 ? "review" : "reviews"}
                       </div>
-                    </div>
+                    </Fragment>
                   );
                 })}
               </div>

@@ -1,15 +1,22 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getCommandCenterMetrics, getReviewAccuracyMetrics, getStageBreakdownMetrics } from "@/lib/dashboard-queries";
+import { 
+  getCommandCenterMetrics, 
+  getReviewAccuracyMetrics, 
+  getStageBreakdownMetrics,
+  getLearningIntelligenceMetrics 
+} from "@/lib/dashboard-queries";
 import { ReviewAccuracyBar } from "@/components/dashboard/review-accuracy-bar";
 import { StageBreakdown } from "@/components/dashboard/stage-breakdown";
+import { LearningIntelligence } from "@/components/dashboard/learning-intelligence";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const [metrics, accuracyMetrics, stageMetrics] = await Promise.all([
+  const [metrics, accuracyMetrics, stageMetrics, learningMetrics] = await Promise.all([
     getCommandCenterMetrics(),
     getReviewAccuracyMetrics(),
-    getStageBreakdownMetrics()
+    getStageBreakdownMetrics(),
+    getLearningIntelligenceMetrics()
   ]);
 
   return (
@@ -58,26 +65,10 @@ export default async function DashboardPage() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Total Problems</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{metrics.totalProblems}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">Total Reviews</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{metrics.totalReviews}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Due Today</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{metrics.dueToday}</div>
             </CardContent>
           </Card>
           <Card>
@@ -88,6 +79,22 @@ export default async function DashboardPage() {
               <div className="text-2xl font-bold">{metrics.dueTomorrow}</div>
             </CardContent>
           </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Recall Accuracy</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{metrics.recallAccuracy}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Reviews/Problem</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{metrics.reviewsPerProblem}</div>
+            </CardContent>
+          </Card>
         </div>
       </div>
 
@@ -96,6 +103,9 @@ export default async function DashboardPage() {
 
       {/* PHASE L3 STAGE BREAKDOWN */}
       <StageBreakdown metrics={stageMetrics} />
+
+      {/* PHASE L4.1 LEARNING INTELLIGENCE */}
+      <LearningIntelligence metrics={learningMetrics} />
     </div>
   );
 }
