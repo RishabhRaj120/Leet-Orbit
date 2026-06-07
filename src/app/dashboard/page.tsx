@@ -1,13 +1,15 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getCommandCenterMetrics, getReviewAccuracyMetrics } from "@/lib/dashboard-queries";
+import { getCommandCenterMetrics, getReviewAccuracyMetrics, getStageBreakdownMetrics } from "@/lib/dashboard-queries";
 import { ReviewAccuracyBar } from "@/components/dashboard/review-accuracy-bar";
+import { StageBreakdown } from "@/components/dashboard/stage-breakdown";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const [metrics, accuracyMetrics] = await Promise.all([
+  const [metrics, accuracyMetrics, stageMetrics] = await Promise.all([
     getCommandCenterMetrics(),
-    getReviewAccuracyMetrics()
+    getReviewAccuracyMetrics(),
+    getStageBreakdownMetrics()
   ]);
 
   return (
@@ -91,6 +93,9 @@ export default async function DashboardPage() {
 
       {/* PHASE L2 REVIEW ACCURACY */}
       <ReviewAccuracyBar metrics={accuracyMetrics} />
+
+      {/* PHASE L3 STAGE BREAKDOWN */}
+      <StageBreakdown metrics={stageMetrics} />
     </div>
   );
 }

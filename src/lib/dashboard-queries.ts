@@ -122,3 +122,40 @@ export async function getReviewAccuracyMetrics(): Promise<ReviewAccuracyMetrics>
 
   return { total, distribution };
 }
+
+export interface StageBreakdownMetrics {
+  stage: number;
+  count: number;
+}
+
+export async function getStageBreakdownMetrics(): Promise<StageBreakdownMetrics[]> {
+  const group = await prisma.problem.groupBy({
+    by: ["currentStage"],
+    _count: { _all: true },
+    orderBy: { currentStage: "asc" },
+  });
+
+  if (group.length === 0) {
+    return [];
+  }
+
+  // Find max stage from the results to zero-fill up to that stage
+  const maxStage = group[group.length - 1].currentStage;
+  
+  // Create a map for quick lookup
+  const countMap = new Map<number, number>();
+  for (const item of group) {
+    countMap.set(item.currentStage, item._count._all);
+  }
+
+  const result: StageBreakdownMetrics[] = [];
+  // Build continuous array from 0 to maxStage
+  for (let i = 0; i <= maxStage; i++) {
+    result.push({
+      stage: i,
+      count: countMap.get(i) || 0,
+    });
+  }
+
+  return result;
+}
