@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { ReviewResult } from "@prisma/client";
 
 export interface CommandCenterMetrics {
   totalProblems: number;
@@ -60,4 +61,64 @@ export async function getCommandCenterMetrics(): Promise<CommandCenterMetrics> {
     dueToday,
     dueTomorrow,
   };
+}
+
+export interface ReviewAccuracyMetrics {
+  total: number;
+  distribution: Record<ReviewResult, { count: number; percentage: number }>;
+}
+
+export async function getReviewAccuracyMetrics(): Promise<ReviewAccuracyMetrics> {
+  const group = await prisma.reviewHistory.groupBy({
+    by: ["result"],
+    _count: { _all: true },
+  });
+
+  let total = 0;
+  const rawCounts: Record<ReviewResult, number> = {
+    FORGOT: 0,
+    HARD: 0,
+    EASY: 0,
+    MASTERED: 0,
+  };
+
+  for (const item of group) {
+    rawCounts[item.result] = item._count._all;
+    total += item._count._all;
+  }
+
+  const distribution: Record<ReviewResult, { count: number; percentage: number }> = {
+    FORGOT: { count: 0, percentage: 0 },
+    HARD: { count: 0, percentage: 0 },
+    EASY: { count: 0, percentage: 0 },
+    MASTERED: { count: 0, percentage: 0 },
+  };
+
+  if (total > 0) {
+    let currentPercentageSum = 0;
+    const results = Object.keys(rawCounts) as ReviewResult[];
+    
+    // Use Math.round for all but the last non-zero category to ensure 100% sum
+    let lastNonZero: ReviewResult | null = null;
+    for (const res of results) {
+      if (rawCounts[res] > 0) {
+        lastNonZero = res;
+      }
+    }
+
+    for (const res of results) {
+      const count = rawCounts[res];
+      if (count === 0) continue;
+
+      if (res === lastNonZero && total > 0) {
+        distribution[res] = { count, percentage: 100 - currentPercentageSum };
+      } else {
+        const percentage = Math.round((count / total) * 100);
+        currentPercentageSum += percentage;
+        distribution[res] = { count, percentage };
+      }
+    }
+  }
+
+  return { total, distribution };
 }

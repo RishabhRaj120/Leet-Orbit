@@ -1,10 +1,14 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getCommandCenterMetrics } from "@/lib/dashboard-queries";
+import { getCommandCenterMetrics, getReviewAccuracyMetrics } from "@/lib/dashboard-queries";
+import { ReviewAccuracyBar } from "@/components/dashboard/review-accuracy-bar";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const metrics = await getCommandCenterMetrics();
+  const [metrics, accuracyMetrics] = await Promise.all([
+    getCommandCenterMetrics(),
+    getReviewAccuracyMetrics()
+  ]);
 
   return (
     <div className="flex flex-col gap-8 w-full max-w-6xl mx-auto">
@@ -84,6 +88,9 @@ export default async function DashboardPage() {
           </Card>
         </div>
       </div>
+
+      {/* PHASE L2 REVIEW ACCURACY */}
+      <ReviewAccuracyBar metrics={accuracyMetrics} />
     </div>
   );
 }
